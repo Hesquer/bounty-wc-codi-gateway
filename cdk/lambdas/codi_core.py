@@ -21,6 +21,7 @@ _MAX_AMOUNT_MXN = Decimal("1000000")
 _MAX_AMOUNT_CENTS = 100_000_000
 _MIN_EXPIRATION_SECONDS = 360
 _DEFAULT_EXPIRATION_SECONDS = 600
+GRACE_WINDOW_SECONDS = 60
 _MAX_CONCEPT_LENGTH = 40
 _MAX_NUM_REF = 9_999_999
 
@@ -180,6 +181,22 @@ def normalize_headers(headers: dict[str, Any] | None) -> dict[str, str]:
     }
 
 
+def json_response(status_code: int, payload: dict[str, Any]) -> dict[str, Any]:
+    """Build an API Gateway Lambda proxy JSON response."""
+    return {
+        "statusCode": status_code,
+        "headers": {"Content-Type": "application/json"},
+        "body": json.dumps(payload),
+    }
+
+
+def is_gateway_authorized(event: dict[str, Any], expected_token: str) -> bool:
+    """Validate X-Gateway-Token case-insensitively with constant-time comparison."""
+    headers = normalize_headers(event.get("headers"))
+    token = headers.get("x-gateway-token", "")
+    return bool(token and expected_token and hmac.compare_digest(token, expected_token))
+
+
 def extract_raw_body(event: dict[str, Any]) -> str:
     """Extract the raw UTF-8 request body from an API Gateway Lambda proxy event."""
     if not isinstance(event, dict):
@@ -289,11 +306,14 @@ class PeyApiClient:
                 raw = resp.read().decode("utf-8")
         except urllib.error.HTTPError as exc:
             detail = ""
-            if exc.fp is not None:
-                try:
-                    detail = exc.read().decode("utf-8", errors="replace")
-                except Exception:
-                    detail = ""
+            try:
+                if exc.fp is not None:
+                    try:
+                        detail = exc.read().decode("utf-8", errors="replace")
+                    except Exception:
+                        detail = ""
+            finally:
+                exc.close()
             raise PeyApiError(exc.code, detail or str(exc.reason)) from exc
         except urllib.error.URLError as exc:
             raise PeyApiError(0, str(exc.reason)) from exc
