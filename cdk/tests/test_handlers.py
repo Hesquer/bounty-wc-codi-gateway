@@ -6,6 +6,7 @@ import base64
 import copy
 import hashlib
 import hmac
+import http.client
 import io
 import json
 import urllib.error
@@ -1242,10 +1243,25 @@ def test_storage_charge_repository_gsi_queries_and_updates() -> None:
     assert charges_table.query.call_args.kwargs["IndexName"] == "numRef-index"
 
     assert repo.record_transaction_if_new("tx_1", "wh_1") is True
+    assert events_table.put_item.call_args.kwargs["Item"]["ttl"] == FIXED_NOW + 30 * 86400
     repo.record_orphan_event("tx_orp", "wh_orp", "codi.qr.payment_received", {"amount": 0.01})
-    assert events_table.put_item.call_args.kwargs["Item"]["payload"]["amount"] == Decimal("0.01")
+    orphan_item = events_table.put_item.call_args.kwargs["Item"]
+    assert orphan_item["payload"]["amount"] == Decimal("0.01")
+    assert orphan_item["ttl"] == FIXED_NOW + 30 * 86400
 
     assert repo.mark_review_required("c2", "AMOUNT_MISMATCH", "tx_2", FIXED_NOW) is True
     repo.append_anomaly("c2", {"reason": "DUPLICATE_PAYMENT_ON_QR", "amountCents": 1})
     repo.record_callback_result("c2", False, "HTTP 500")
     assert charges_table.update_item.call_count == 3
+
+
+def test_send_signed_callback_handles_http_exception() -> None:
+    with patch("urllib.request.urlopen", side_effect=http.client.RemoteDisconnected("peer closed")):
+        ok, detail = pey_webhook.send_signed_callback(
+            CALLBACK_URL,
+            {"event": "PAID"},
+            CALLBACK_SECRET,
+            timestamp=FIXED_NOW,
+        )
+    assert ok is False
+    assert "peer closed" in detail

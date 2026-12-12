@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import time
 import urllib.error
@@ -136,7 +137,7 @@ def send_signed_callback(
         finally:
             exc.close()
         return False, f"HTTP {exc.code}: {detail or exc.reason}"
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ValueError) as exc:
         return False, str(exc)
 
 

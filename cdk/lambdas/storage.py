@@ -166,7 +166,7 @@ class ChargeRepository:
                 "webhookId": webhook_id,
                 "eventType": event_type,
                 "createdAt": now,
-                "expiresAt": now + 30 * 86400,
+                "ttl": now + 30 * 86400,
             }
         )
 
@@ -179,7 +179,7 @@ class ChargeRepository:
                 "transactionId": transaction_id,
                 "webhookId": webhook_id,
                 "createdAt": now,
-                "expiresAt": now + 30 * 86400,
+                "ttl": now + 30 * 86400,
             }
         )
 
@@ -201,7 +201,7 @@ class ChargeRepository:
                 "eventType": event_type,
                 "payload": payload,
                 "createdAt": now,
-                "expiresAt": now + 30 * 86400,
+                "ttl": now + 30 * 86400,
             }
         )
         self._events_table().put_item(Item=item)
