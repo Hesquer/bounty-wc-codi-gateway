@@ -1,0 +1,9 @@
+.venv/
+cdk.out/
+lambda_build/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+node_modules/
