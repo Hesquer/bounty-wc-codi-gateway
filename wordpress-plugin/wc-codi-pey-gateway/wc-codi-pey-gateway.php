@@ -3,7 +3,7 @@
  * Plugin Name: WooCommerce CoDi Gateway (Pey)
  * Plugin URI: https://github.com/hector-esquer/bounty-wc-codi-gateway
  * Description: Pasarela de pagos CoDi (Código QR y Notificación Push) para WooCommerce mediante gateway serverless en AWS y API de Pey. Integración independiente no afiliada oficialmente a Pey ni a Banco de México.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Héctor Esquer
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WC_CODI_GW_VERSION', '1.0.0' );
+define( 'WC_CODI_GW_VERSION', '1.0.1' );
 define( 'WC_CODI_GW_PLUGIN_FILE', __FILE__ );
 define( 'WC_CODI_GW_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WC_CODI_GW_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
