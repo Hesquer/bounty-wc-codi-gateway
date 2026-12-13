@@ -1,0 +1,163 @@
+.wc-codi-classic-fields,
+.wc-codi-blocks-content {
+	margin: 8px 0;
+}
+
+.wc-codi-description {
+	margin: 0 0 10px;
+}
+
+.wc-codi-mode-group {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+
+.wc-codi-mode-option {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+	cursor: pointer;
+	background: #fff;
+}
+
+.wc-codi-phone-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.wc-codi-phone-input {
+	max-width: 260px;
+	padding: 8px 10px;
+	border: 1px solid #8c8f94;
+	border-radius: 4px;
+}
+
+.wc-codi-panel {
+	margin: 24px 0;
+	padding: 20px;
+	border: 1px solid #dcdcde;
+	border-radius: 10px;
+	background: #ffffff;
+	max-width: 620px;
+}
+
+.wc-codi-panel-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.wc-codi-panel-title {
+	margin: 0;
+	font-size: 1.25rem;
+}
+
+.wc-codi-badge {
+	display: inline-block;
+	padding: 4px 12px;
+	border-radius: 999px;
+	font-size: 0.85rem;
+	font-weight: 600;
+}
+
+.wc-codi-badge--pending {
+	background: #e8f0fe;
+	color: #1a4f9c;
+}
+
+.wc-codi-badge--paid {
+	background: #e6f4ea;
+	color: #137333;
+}
+
+.wc-codi-badge--review {
+	background: #fef7e0;
+	color: #8a5300;
+}
+
+.wc-codi-badge--expired {
+	background: #fce8e6;
+	color: #a50e0e;
+}
+
+.wc-codi-meta-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+	gap: 12px;
+	margin-bottom: 16px;
+	padding: 12px;
+	border-radius: 8px;
+	background: #f6f7f7;
+}
+
+.wc-codi-meta-item {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.wc-codi-meta-label {
+	font-size: 0.8rem;
+	color: #50575e;
+}
+
+.wc-codi-meta-value {
+	font-size: 0.95rem;
+	word-break: break-word;
+}
+
+.wc-codi-qr-wrap {
+	text-align: center;
+	margin: 16px 0;
+}
+
+.wc-codi-qr-img {
+	display: inline-block;
+	width: 240px;
+	max-width: 100%;
+	height: auto;
+	padding: 10px;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	background: #fff;
+	image-rendering: pixelated;
+}
+
+.wc-codi-steps {
+	margin: 12px 0 0 18px;
+	padding: 0;
+}
+
+.wc-codi-pn-box {
+	padding: 12px 14px;
+	border-left: 4px solid #1a4f9c;
+	background: #f0f6fc;
+	border-radius: 4px;
+}
+
+.wc-codi-alert--review {
+	margin-top: 14px;
+	padding: 12px;
+	border-left: 4px solid #8a5300;
+	background: #fef7e0;
+	border-radius: 4px;
+}
+
+.wc-codi-live-message {
+	margin-top: 12px;
+	font-weight: 500;
+}
+
+.wc-codi-retry-wrap {
+	margin-top: 14px;
+}
