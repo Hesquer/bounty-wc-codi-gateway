@@ -246,12 +246,23 @@ def test_woocommerce_meta_hooks_rest_and_hmac_contract() -> None:
     assert "do_action( 'codi_gw_payment_review_required', $order, $payload )" in rest_php
     assert "apply_filters( 'codi_gw_order_status_response', $response, $order )" in rest_php
 
-    # Exact REST routes & fallback
+    # Exact REST routes, fallback, bounded locking, and no-store cache headers
     assert "'codi-gw/v1'" in rest_php
     assert "'/callback'" in rest_php
     assert "'/order-status/(?P<order_id>\\d+)'" in rest_php
     assert "wp_remote_get(" in rest_php
     assert "'/charges/'" in rest_php
+    assert "LOCK_TTL_SECONDS" in rest_php
+    assert "LOCK_MAX_WAIT_USEC" in rest_php
+    assert "return 'locked_busy';" in rest_php
+    assert re.search(
+        r"if\s*\(\s*!\s*\$acquired\s*\)\s*\{\s*return\s*'locked_busy'\s*;\s*\}",
+        rest_php,
+    ), "apply_payment_event_locked() must return 'locked_busy' early when lock is not acquired"
+    assert rest_php.index("return 'locked_busy';") < rest_php.index("self::apply_payment_event( $order, $payload )")
+    assert "503" in rest_php
+    assert "no-store, no-cache, must-revalidate, max-age=0" in rest_php
+    assert "Pragma', 'no-cache'" in rest_php
 
     # Charge creation request contract & sanitization/escaping primitives
     assert "wp_remote_post(" in gateway_php
@@ -309,6 +320,7 @@ def test_js_files_pass_node_syntax_check_and_blocks_contract() -> None:
     poll_js = (PLUGIN_DIR / "assets" / "js" / "codi-checkout-poll.js").read_text(encoding="utf-8")
     assert "codiGwPaymentConfirmed" in poll_js
     assert "data-poll-url" in poll_js
+    assert "cache: 'no-store'" in poll_js
 
 
 def test_package_plugin_script_builds_valid_wordpress_zip() -> None:

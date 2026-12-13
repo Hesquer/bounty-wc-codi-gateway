@@ -30,6 +30,21 @@ class WC_Codi_Pey_REST {
 	const GRACE_WINDOW_SECONDS = 60;
 
 	/**
+	 * Stale per-order lock threshold in seconds.
+	 */
+	const LOCK_TTL_SECONDS = 30;
+
+	/**
+	 * Maximum time to wait for a contended per-order lock in microseconds (2.5s).
+	 */
+	const LOCK_MAX_WAIT_USEC = 2500000;
+
+	/**
+	 * Sleep interval between lock acquisition retries in microseconds (125ms).
+	 */
+	const LOCK_RETRY_USEC = 125000;
+
+	/**
 	 * Register REST API initialization hook.
 	 *
 	 * @return void
@@ -118,7 +133,19 @@ class WC_Codi_Pey_REST {
 		}
 
 		$outcome = self::apply_payment_event_locked( $order->get_id(), $payload );
-		$fresh   = wc_get_order( $order->get_id() );
+		if ( 'locked_busy' === $outcome ) {
+			return new WP_REST_Response(
+				array(
+					'ok'      => false,
+					'outcome' => 'locked_busy',
+					'error'   => 'Order is currently busy processing another payment event; retry shortly',
+					'orderId' => $order->get_id(),
+				),
+				503
+			);
+		}
+
+		$fresh = wc_get_order( $order->get_id() );
 
 		return new WP_REST_Response(
 			array(
@@ -166,10 +193,10 @@ class WC_Codi_Pey_REST {
 						'numRef'        => (string) ( $aws_charge['numRef'] ?? $order->get_meta( '_codi_num_ref', true ) ),
 						'datePaid'      => $aws_charge['datePaid'] ?? null,
 					);
-					self::apply_payment_event_locked( $order->get_id(), $fallback_payload );
+					$outcome = self::apply_payment_event_locked( $order->get_id(), $fallback_payload );
 
 					// If AWS also logged a duplicate QR payment anomaly prior to this poll, surface it once.
-					if ( 'PAID' === $aws_poll_status && ! empty( $aws_charge['anomalies'] ) && is_array( $aws_charge['anomalies'] ) ) {
+					if ( 'locked_busy' !== $outcome && 'PAID' === $aws_poll_status && ! empty( $aws_charge['anomalies'] ) && is_array( $aws_charge['anomalies'] ) ) {
 						$refreshed = wc_get_order( $order->get_id() );
 						if ( $refreshed instanceof WC_Order && '1' !== (string) $refreshed->get_meta( '_codi_needs_review', true ) ) {
 							foreach ( $aws_charge['anomalies'] as $anomaly ) {
@@ -237,11 +264,17 @@ class WC_Codi_Pey_REST {
 		 */
 		$response = apply_filters( 'codi_gw_order_status_response', $response, $order );
 
-		return new WP_REST_Response( $response, 200 );
+		$rest_response = new WP_REST_Response( $response, 200 );
+		$rest_response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
+		$rest_response->header( 'Pragma', 'no-cache' );
+		return $rest_response;
 	}
 
 	/**
 	 * Apply a CoDi payment event using an atomic option lock to prevent callback/polling races.
+	 *
+	 * Never executes unlocked: retries for a bounded window, recovers stale locks past
+	 * LOCK_TTL_SECONDS, and returns 'locked_busy' if contention persists.
 	 *
 	 * @param int   $order_id WooCommerce order ID.
 	 * @param array $payload  Normalized payment event payload.
@@ -249,18 +282,35 @@ class WC_Codi_Pey_REST {
 	 */
 	public static function apply_payment_event_locked( int $order_id, array $payload ): string {
 		$lock_option = 'codi_gw_lock_' . $order_id;
-		$acquired    = add_option( $lock_option, (string) time(), '', 'no' );
+		$acquired    = false;
+		$waited_usec = 0;
 
-		if ( ! $acquired ) {
-			// Recover stale lock older than 15 seconds, otherwise briefly yield once.
+		while ( true ) {
+			$acquired = add_option( $lock_option, (string) time(), '', 'no' );
+			if ( $acquired ) {
+				break;
+			}
+
+			wp_cache_delete( $lock_option, 'options' );
 			$lock_ts = absint( get_option( $lock_option, 0 ) );
-			if ( $lock_ts > 0 && ( time() - $lock_ts ) > 15 ) {
+			if ( $lock_ts > 0 && ( time() - $lock_ts ) > self::LOCK_TTL_SECONDS ) {
 				delete_option( $lock_option );
 				$acquired = add_option( $lock_option, (string) time(), '', 'no' );
-			} else {
-				usleep( 150000 );
-				$acquired = add_option( $lock_option, (string) time(), '', 'no' );
+				if ( $acquired ) {
+					break;
+				}
 			}
+
+			if ( $waited_usec >= self::LOCK_MAX_WAIT_USEC ) {
+				break;
+			}
+
+			usleep( self::LOCK_RETRY_USEC );
+			$waited_usec += self::LOCK_RETRY_USEC;
+		}
+
+		if ( ! $acquired ) {
+			return 'locked_busy';
 		}
 
 		try {
@@ -270,9 +320,7 @@ class WC_Codi_Pey_REST {
 			}
 			return self::apply_payment_event( $order, $payload );
 		} finally {
-			if ( $acquired ) {
-				delete_option( $lock_option );
-			}
+			delete_option( $lock_option );
 		}
 	}
 

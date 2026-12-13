@@ -178,6 +178,7 @@
 		window.fetch(pollUrl, {
 			method: 'GET',
 			credentials: 'same-origin',
+			cache: 'no-store',
 			headers: {
 				'Accept': 'application/json'
 			}
